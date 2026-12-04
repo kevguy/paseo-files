@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {restoreTabState} from '../shared/tab-state';
+const draft=(path:string,text='saved',baseText=text)=>({path,text,baseText,revision:'r1'});
+const saved=(path:string,text?:string,baseText?:string)=>({workspaceId:'w',folder:'notes',query:'',mode:'names' as const,draft:draft(path,text,baseText)});
+test('a file tab reused for another file does not show the old file',()=>{
+  const state=restoreTabState(undefined,saved('notes/alpha.md'),'w','notes/beta.md');
+  assert.equal(state.draft,null);
+});
+test('a file tab reused for another file drops even an unsaved draft of the old file',()=>{
+  assert.equal(restoreTabState(undefined,saved('notes/alpha.md','edited','saved'),'w','notes/beta.md').draft,null);
+});
+test('a file tab keeps its own draft, unsaved edits too, when it opens the same file again',()=>{
+  assert.equal(restoreTabState(undefined,saved('notes/beta.md','edited','saved'),'w','notes/beta.md').draft?.text,'edited');
+});
+test('the Files browser tab (no file) keeps whatever draft it had',()=>{
+  assert.equal(restoreTabState(undefined,saved('notes/alpha.md'),'w').draft?.path,'notes/alpha.md');
+});
+test('the in-memory copy wins over saved tab state, and is checked the same way',()=>{
+  assert.equal(restoreTabState(saved('notes/beta.md','mem'),saved('notes/beta.md','tab'),'w','notes/beta.md').draft?.text,'mem');
+  assert.equal(restoreTabState(saved('notes/alpha.md'),undefined,'w','notes/beta.md').draft,null);
+});
+test('state from another workspace is ignored',()=>{
+  assert.equal(restoreTabState(undefined,{...saved('notes/beta.md'),workspaceId:'other'},'w','notes/beta.md').draft,null);
+});

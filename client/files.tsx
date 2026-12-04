@@ -4,19 +4,19 @@ import {useRpc,type PluginClientContext,type PluginFilePanelProps,type PluginScr
 import {useQuery} from '@tanstack/react-query';
 import {browseRpc,locateRpc,readRpc,saveRpc,searchRpc,workspacesRpc} from '../shared/files';
 import {linkPath,TEXT_EXTENSIONS} from '../shared/edit';
+import {restoreTabState,type TabState} from '../shared/tab-state';
 import {Button,Notice} from './ui';
-import {Editor,type Draft} from './editor';
+import {Editor} from './editor';
 import {DocumentScreen} from './doc-viewer/document-screen';
 import {kindForPath} from '../shared/doc-viewer/kinds';
 type Row={path:string;kind:'file'|'directory';line?:number;preview?:string};
-type State={workspaceId:string;folder:string;query:string;mode:'names'|'content';draft:Draft|null;vimMode?:boolean};
+type State=TabState;
 const memory=new Map<string,State>();
-function stored(raw:unknown,workspaceId:string):State|null {if(!raw||typeof raw!=='object')return null;const s=raw as State;if(s.workspaceId!==workspaceId||typeof s.folder!=='string'||typeof s.query!=='string'||!['names','content'].includes(s.mode))return null;if(s.draft&&(!['path','text','baseText','revision'].every(k=>typeof (s.draft as unknown as Record<string,unknown>)[k]==='string')||s.draft.text.length>524288))return null;return s;}
-function initial(tab:PluginTab,workspaceId:string,key:string){return memory.get(key)??stored(tab.state,workspaceId)??{workspaceId,folder:'',query:'',mode:'names' as const,draft:null};}
+function initial(tab:PluginTab,workspaceId:string,key:string,initialPath?:string){return restoreTabState(memory.get(key),tab.state,workspaceId,initialPath);}
 export function FilesPanel(props:PluginWorkspacePanelProps){return <Browser key={`${props.host.id}:${props.workspaceId}`} {...props}/>;}
 function Browser(props:PluginWorkspacePanelProps & {initialPath?:string}){
  const {theme,layout,workspaceId,tab,host}=props,c=theme.colors;const cacheKey=`${host.id}:${workspaceId}:${props.initialPath??'browser'}`;
- const [state,setState]=useState<State>(()=>initial(tab,workspaceId,cacheKey));const latest=useRef(state);latest.current=state;const tabRef=useRef(tab);tabRef.current=tab;
+ const [state,setState]=useState<State>(()=>initial(tab,workspaceId,cacheKey,props.initialPath));const latest=useRef(state);latest.current=state;const tabRef=useRef(tab);tabRef.current=tab;
  const [rows,setRows]=useState<Row[]>([]),[limited,setLimited]=useState(false),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [pdf,setPdf]=useState<string|null>(null),[line,setLine]=useState<number|undefined>(),[refresh,setRefresh]=useState(0),[pathInput,setPathInput]=useState(state.folder),[confirmBack,setConfirmBack]=useState(false),[editorEpoch,setEditorEpoch]=useState(0);
  const browse=useRpc(browseRpc),search=useRpc(searchRpc),read=useRpc(readRpc),save=useRpc(saveRpc);const request=useRef(0);
