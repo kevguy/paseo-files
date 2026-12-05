@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ActivityIndicator,Platform,Text,View} from 'react-native';
+import {Button} from './ui';
 import {DocumentFrame} from '@getpaseo/plugin/client/ui';
 import type {PluginFile} from '@getpaseo/plugin/client';
 import type {PluginTheme} from '@getpaseo/plugin';
@@ -18,8 +19,10 @@ export function HtmlPreview({text,baseText,revision,file,theme,fallback}:{text:s
 
 function Note({theme,children}:{theme:PluginTheme;children:string}){return <Text accessibilityLiveRegion="polite" style={{color:theme.colors.foregroundMuted,backgroundColor:theme.colors.surface1,paddingHorizontal:14,paddingVertical:7,fontSize:12}}>{children}</Text>;}
 
-// The current draft, unsaved edits included; a pause in typing reloads the frame.
-function WebPreview({text,theme}:{text:string;theme:PluginTheme}){const html=useDebouncedValue(text,HTML_PREVIEW_DEBOUNCE_MS);return <View style={{flex:1}}><HtmlFrame html={html} fallback={problem=><Note theme={theme}>{problem==='too-large'?'Too large to preview here; use Source':'This page could not be previewed; use Source'}</Note>}/></View>;}
+// The current draft, unsaved edits included; a pause in typing reloads the frame. Scripts are off until the user runs them for
+// this file: a script can navigate the frame to another address and take the file's text with it.
+function WebPreview({text,theme}:{text:string;theme:PluginTheme}){const html=useDebouncedValue(text,HTML_PREVIEW_DEBOUNCE_MS);const [scripts,setScripts]=useState(false);
+  return <View style={{flex:1}}><View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:theme.colors.surface1,paddingRight:8}}><View style={{flex:1}}><Note theme={theme}>{scripts?'Scripts are running. A script can send this page\'s text to another site.':'Scripts are off. Charts and other parts drawn by scripts won\'t show.'}</Note></View><Button theme={theme} label={scripts?'Stop scripts':'Run scripts'} onPress={()=>setScripts(on=>!on)}>{scripts?'Stop scripts':'Run scripts'}</Button></View><HtmlFrame html={html} scripts={scripts} fallback={problem=><Note theme={theme}>{problem==='too-large'?'Too large to preview here; use Source':'This page could not be previewed; use Source'}</Note>}/></View>;}
 
 // DocumentFrame shows the file on disk with JavaScript off. The URL is fetched again after a save
 // (a new revision) and when the file changes on disk; each load gets a new frame. Each load also
