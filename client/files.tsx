@@ -25,11 +25,11 @@ function running(key:string):SaveRecord|undefined{const r=saving.get(key);return
 const sameDraft=(a:Document|null|undefined,b:Document)=>!!a&&a.path===b.path&&a.revision===b.revision&&a.text===b.text;
 // Only the draft that was saved becomes clean: same file, revision and text.
 function savedDraft(draft:Document,result:Document){return (s:State):State=>sameDraft(s.draft,draft)?{...s,draft:{...result,baseText:result.text}}:s;}
-function initial(tab:PluginTab,workspaceId:string,key:string,initialPath?:string){return restoreTabState(memory.get(key),tab.state,workspaceId,initialPath);}
+function initial(tab:PluginTab,workspaceId:string,key:string,initialPath:string|undefined,hostId:string){return restoreTabState(memory.get(key),tab.state,workspaceId,initialPath,hostId);}
 export function FilesPanel(props:PluginWorkspacePanelProps){return <Browser key={`${props.host.id}:${props.workspaceId}`} {...props}/>;}
 function Browser(props:PluginWorkspacePanelProps & {initialPath?:string}){
  const {theme,layout,workspaceId,tab,host}=props,c=theme.colors;const cacheKey=`${host.id}:${workspaceId}:${props.initialPath??'browser'}`;
- const [state,setState]=useState<State>(()=>initial(tab,workspaceId,cacheKey,props.initialPath));const latest=useRef(state);latest.current=state;const tabRef=useRef(tab);tabRef.current=tab;
+ const [state,setState]=useState<State>(()=>initial(tab,workspaceId,cacheKey,props.initialPath,host.id));const latest=useRef(state);latest.current=state;const tabRef=useRef(tab);tabRef.current=tab;
  const [rows,setRows]=useState<Row[]>([]),[limited,setLimited]=useState(false),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [pdf,setPdf]=useState<string|null>(null),[line,setLine]=useState<number|undefined>(),[refresh,setRefresh]=useState(0),[pathInput,setPathInput]=useState(state.folder),[confirmBack,setConfirmBack]=useState(false),[editorEpoch,setEditorEpoch]=useState(0);
  // Set while this view waits for a save an earlier view started; unlike busy, it leaves Back and Discard usable.

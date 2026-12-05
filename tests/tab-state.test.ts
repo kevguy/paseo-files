@@ -23,3 +23,14 @@ test('the in-memory copy wins over saved tab state, and is checked the same way'
 test('state from another workspace is ignored',()=>{
   assert.equal(restoreTabState(undefined,{...saved('notes/beta.md'),workspaceId:'other'},'w','notes/beta.md').draft,null);
 });
+test('state saved by another host is ignored, in memory and on the tab',()=>{
+  assert.equal(restoreTabState(undefined,{...saved('notes/beta.md','A edits','saved'),hostId:'A'},'w','notes/beta.md','B').draft,null);
+  assert.equal(restoreTabState({...saved('notes/beta.md','A edits','saved'),hostId:'A'},undefined,'w','notes/beta.md','B').draft,null);
+  assert.equal(restoreTabState(undefined,{...saved('notes/beta.md','B edits','saved'),hostId:'B'},'w','notes/beta.md','B').draft?.text,'B edits');
+});
+test('state saved before host ids existed is still restored, and gains this host',()=>{
+  const state=restoreTabState(undefined,saved('notes/beta.md','edited','saved'),'w','notes/beta.md','B');
+  assert.equal(state.draft?.text,'edited');
+  assert.equal(state.hostId,'B');
+  assert.equal(restoreTabState(undefined,undefined,'w',undefined,'B').hostId,'B');
+});

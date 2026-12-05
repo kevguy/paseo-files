@@ -401,6 +401,47 @@ test('a file panel given another host shows that host\'s file, not a draft waiti
   }
 });
 
+test('a file panel switched to another host does not show the draft the first host left on the tab', async () => {
+  const hosts = { A: host(), B: host() };
+  hosts.B.file.text = 'B text';
+  const files = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  // A tab that keeps what the panel saves on it, as Paseo's does; the same tab goes to the other host.
+  const tab = { state: undefined as unknown, setState(state: unknown) { tab.state = state; }, setModified() {} };
+  const filePanel = (id: 'A' | 'B') => {
+    const { FileEditorPanel, HostRpc, createElement } = ui;
+    const view = createElement(FileEditorPanel, { host: { id, label: id }, workspaceId: 'w13', file: { path: '/w13/notes.md' }, tab, theme, layout: { compact: true, platform: 'ios' } });
+    return createElement(QueryClientProvider, { client: files }, createElement(HostRpc, { call: hosts[id].call }, view));
+  };
+  async function showFile(id: 'A' | 'B') {
+    await act(async () => {
+      if (tree) tree.update(filePanel(id));
+      else tree = renderer.create(filePanel(id));
+    });
+    await act(() => sleep(20));
+  }
+  try {
+    await showFile('B');
+    await close();
+    // B's panel has no cached state from here on, so only the tab could bring a draft back.
+    saves().memory.delete('B:w13:notes.md');
+    await showFile('A');
+    await type('A edits');
+    // The panel writes its state to the tab 250 ms after a change.
+    await act(() => sleep(300));
+    await showFile('B');
+    assert.equal(editorText(), 'B text');
+    assert.equal(status(), 'notes.md · Saved');
+    assert.equal(enabled('Save'), false);
+    assert.equal(hosts.B.saves, 0);
+    assert.equal(hosts.B.file.text, 'B text');
+    // A still has its draft.
+    await showFile('A');
+    assert.equal(editorText(), 'A edits');
+  } finally {
+    files.clear();
+  }
+});
+
 test('a malformed cached panel state is ignored in favour of the tab state', async () => {
   const hosts = { A: host() };
   saves().memory.set('A:w12:browser', { draft: { path: 'notes.md' } });
