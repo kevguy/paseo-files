@@ -38,7 +38,10 @@ test('HTML files open in a sandboxed Preview on the web, with Source beside it',
     const markup=await open(path,'<!doctype html><h1>Plot 14</h1><script>document.title="x"</script>');
     const [frame,...rest]=frames(markup);
     assert.ok(frame,path);assert.equal(rest.length,0);
-    assert.match(frame,/sandbox="allow-scripts"/);
+    // Scripts stay off until the user runs them.
+    assert.match(frame,/sandbox=""/);
+    assert.match(markup,/Run scripts/);
+    assert.match(markup,/Scripts are off/);
     assert.match(frame,/src="data:text\/html;charset=utf-8,%3C!doctype%20html%3E%3Cmeta%20http-equiv%3D%22Content-Security-Policy%22/);
     assert.match(frame,/no-referrer/);
     assert.match(markup,/>Preview</);assert.match(markup,/>Source</);

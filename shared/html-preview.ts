@@ -4,8 +4,9 @@
 //
 // The policy lets a self-contained page keep its inline styles and scripts (charts, diagrams) and
 // refuses every network fetch: remote scripts, styles, fonts, images, fetch/XHR/WebSocket, form
-// posts and nested frames. It does not stop the page navigating itself; on the web the opaque
-// origin from the sandbox is what bounds that.
+// posts and nested frames. It does not stop a script navigating the frame to another address, which
+// can carry the file's text with it. So scripts are off until the user chooses to run them: the
+// preview then uses the static policy below and a sandbox with nothing allowed.
 export const HTML_PREVIEW_EXTENSIONS: readonly string[] = ['html', 'htm'];
 
 export function isHtmlPreviewPath(path: string): boolean {
@@ -28,15 +29,19 @@ export const HTML_PREVIEW_POLICY = [
   "object-src 'none'",
 ].join('; ');
 
+// The same policy with every script refused, for a preview that hasn't been allowed to run scripts.
+export const HTML_PREVIEW_STATIC_POLICY = HTML_PREVIEW_POLICY.replace("script-src 'unsafe-inline' 'unsafe-eval' blob:", "script-src 'none'");
+
 // A meta CSP only applies while the parser is still in <head>, so the policy is not inserted into
 // the file: our doctype and the policy come first, then the file verbatim. The file's own doctype
 // becomes a stray token the parser ignores, and nothing in the file has to be parsed.
 export const HTML_PREVIEW_PROLOGUE = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${HTML_PREVIEW_POLICY}">`;
+export const HTML_PREVIEW_STATIC_PROLOGUE = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${HTML_PREVIEW_STATIC_POLICY}">`;
 
 const BOM = '\uFEFF';
 
-export function withPreviewCsp(html: string): string {
-  return HTML_PREVIEW_PROLOGUE + (html.startsWith(BOM) ? html.slice(BOM.length) : html);
+export function withPreviewCsp(html: string, scripts = true): string {
+  return (scripts ? HTML_PREVIEW_PROLOGUE : HTML_PREVIEW_STATIC_PROLOGUE) + (html.startsWith(BOM) ? html.slice(BOM.length) : html);
 }
 
 // encodeURIComponent throws on a lone UTF-16 surrogate, which a draft can contain. Replace each with
@@ -49,8 +54,8 @@ export function wellFormed(text: string): string {
 
 // A document URL (not srcdoc, which would inherit the app's URL) so fragment links stay inside the
 // preview.
-export function htmlPreviewUrl(html: string): string {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(wellFormed(withPreviewCsp(html)))}`;
+export function htmlPreviewUrl(html: string, scripts = true): string {
+  return `data:text/html;charset=utf-8,${encodeURIComponent(wellFormed(withPreviewCsp(html, scripts)))}`;
 }
 
 // Chromium passes no URL longer than 2 MiB between processes (url::kMaxURLChars), so a longer frame
@@ -59,13 +64,15 @@ export function htmlPreviewUrl(html: string): string {
 export const HTML_PREVIEW_MAX_URL_LENGTH = 2 * 1024 * 1024;
 
 // The frame URL for `html`, or null when it is too long to load.
-export function htmlPreviewSource(html: string): string | null {
-  const url = htmlPreviewUrl(html);
+export function htmlPreviewSource(html: string, scripts = true): string | null {
+  const url = htmlPreviewUrl(html, scripts);
   return url.length > HTML_PREVIEW_MAX_URL_LENGTH ? null : url;
 }
 
 // `allow-scripts` alone: an opaque origin with no access to Paseo's DOM, cookies or storage, no
 // popups and no top-level navigation.
 export const HTML_PREVIEW_SANDBOX = 'allow-scripts';
+// Nothing allowed: no scripts, plus everything `allow-scripts` alone already withholds.
+export const HTML_PREVIEW_STATIC_SANDBOX = '';
 
 export const HTML_PREVIEW_DEBOUNCE_MS = 300;
