@@ -41,7 +41,7 @@ Screenshots use an entirely fictional Atlas workspace. These are the real compon
 
 ![Split Markdown editing with Vim enabled](docs/screenshots/desktop-split-vim-normal.png)
 
-The HTML Preview shots below come from the Paseo 0.16.2 web app, showing a fictional allotment planner. Its chart is drawn by the page's own inline script, so these were taken after pressing **Run scripts**.
+The HTML Preview shots below come from the Paseo 0.16.2 web app, showing a fictional allotment planner with its scripts running (its chart is drawn by the page's own inline script). They were taken before the **Run scripts** control was added: the preview now opens with scripts off, with a notice and a **Run scripts** button above the page.
 
 <p>
   <img src="docs/screenshots/html-preview-phone.png" width="300" alt="A fictional allotment planner page rendered in HTML Preview on a phone-sized screen, with a bar chart drawn by the page's script">
