@@ -54,7 +54,7 @@ The HTML Preview shots below come from the Paseo 0.16.2 web app, showing a ficti
 With Paseo 0.16.2 or later, install the exact published release on the host:
 
 ```sh
-paseo plugin install npm:@kevlai22/paseo-files@0.1.5
+paseo plugin install npm:@kevlai22/paseo-files@0.1.7
 paseo plugin ls paseo-files
 ```
 
