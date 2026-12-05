@@ -446,7 +446,7 @@ test('a malformed cached panel state is ignored in favour of the tab state', asy
   const hosts = { A: host() };
   saves().memory.set('A:w12:browser', { draft: { path: 'notes.md' } });
   const draft = { path: 'notes.md', text: 'from the tab', baseText: 'old text', revision: 'r1' };
-  const tab = { state: { ...idle(), workspaceId: 'w12', draft }, setState() {}, setModified() {} };
+  const tab = { state: { ...idle(), workspaceId: 'w12', hostId: 'A', draft }, setState() {}, setModified() {} };
   await show(hosts, 'A', 'w12', { tab });
   assert.equal(editorText(), 'from the tab');
   assert.equal(status(), 'notes.md · Unsaved changes');
