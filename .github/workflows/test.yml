@@ -60,7 +60,12 @@ jobs:
         run: |
           if command -v rg >/dev/null; then echo "rg: $(command -v rg)"; else echo "rg: absent"; fi
           if [ "${{ matrix.ripgrep }}" = absent ] && command -v rg >/dev/null; then echo "rg still on PATH"; exit 1; fi
+      # The HTML preview's browser test runs on Linux; elsewhere it skips when Chromium is missing.
+      - name: Install Chromium
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps --only-shell chromium
       - run: npm run typecheck
       - run: npm test
         env:
           EXPECT_SEARCH_ENGINE: ${{ matrix.ripgrep == 'installed' && 'rg' || 'fallback' }}
+          EXPECT_BROWSER: ${{ runner.os == 'Linux' && '1' || '' }}
